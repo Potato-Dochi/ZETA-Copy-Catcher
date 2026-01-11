@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZETA 캐릭터 도용 대응 시스템</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <style>
+        :root {
+            --bg-main: #151516;
+            --bg-card: #1e1e1f;
+            --point-color: #672df3;
+            --border: #2d2d2f;
+            --input-bg: #151516;
+            --bg-char-msg: #2d2d2f;
+            --warning: #ff4d4d;
+        }
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            max-width: 1400px; margin: 0 auto; padding: 40px 20px; 
+            background-color: var(--bg-main); color: #ffffff;
+            line-height: 1.6;
+        }
+        .header { text-align: center; margin-bottom: 40px; }
+        .header h2 { margin-bottom: 4px; font-weight: 700; font-size: 24px; }
+        .header h2 span { color: var(--point-color); }
+        .author { color: #696969; font-size: 11px; letter-spacing: 0.5px; }
+
+        .main-container { display: flex; gap: 30px; align-items: flex-start; }
+        .char-column { flex: 1; min-width: 0; }
+
+        .section { background: var(--bg-card); padding: 25px; border-radius: 20px; margin-bottom: 25px; border: 1px solid var(--border); }
+        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; color: #fff; border-left: 4px solid var(--point-color); padding-left: 12px; }
+        
+        label { display: block; margin-top: 20px; margin-bottom: 10px; font-size: 15px; font-weight: 700; color: #eee; }
+        input, textarea { width: 100%; padding: 15px; border: 1px solid var(--border); border-radius: 12px; font-size: 14px; font-family: inherit; box-sizing: border-box; background-color: var(--input-bg); color: #fff; outline: none; }
+
+        .chat-box { background: var(--bg-main); border: 1px solid var(--border); border-radius: 12px; height: 220px; padding: 20px; margin-bottom: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+        
+        .msg-row { position: relative; display: flex; flex-direction: column; width: fit-content; max-width: 85%; }
+        .msg-row.side-char { align-self: flex-start; align-items: flex-start; }
+        .msg-row.side-player { align-self: flex-end; align-items: flex-end; }
+        .msg-row.side-narrator { align-self: center; align-items: center; width: 100%; max-width: 100%; }
+
+        .role-label { font-size: 11px; color: #888; margin-bottom: 4px; font-weight: 600; }
+        .msg-content { padding: 10px 16px; border-radius: 14px; font-size: 13px; position: relative; }
+        .msg-player { background: var(--point-color); color: white; border-top-right-radius: 2px; }
+        .msg-char { background: var(--bg-char-msg); color: white; border-top-left-radius: 2px; }
+        .msg-narrator { background: transparent; color: #9ca3af; font-style: italic; text-align: center; }
+
+        .delete-btn { 
+            position: absolute; top: -6px; right: -6px; 
+            background: var(--warning); color: white; border: none; border-radius: 4px; 
+            padding: 3px 7px; font-size: 10px; font-weight: 800;
+            cursor: pointer; z-index: 10; opacity: 0; transition: opacity 0.2s ease;
+        }
+        .msg-row:hover .delete-btn { opacity: 1; }
+
+        .chat-controls { background: rgba(255,255,255,0.02); padding: 12px; border-radius: 15px; border: 1px solid var(--border); margin-bottom: 15px; }
+        .role-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+        .role-tab { padding: 5px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; background: #2d2d2f; color: #888; border: none; }
+        .role-tab.active { background: var(--point-color); color: white; }
+        .send-area { display: flex; gap: 8px; }
+        .btn-send { background: var(--point-color); color: white; border: none; border-radius: 10px; padding: 0 24px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+        .btn-main { width: 100%; background: var(--point-color); color: white; padding: 18px; border: none; border-radius: 15px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+        
+        .result-box { margin-top: 30px; padding: 25px; background: var(--bg-card); border-radius: 20px; border: 1px solid var(--point-color); display: none; }
+        #finalPrompt { width: 100%; height: 300px; background: var(--bg-main); color: #ccc; border: 1px solid #333; border-radius: 12px; padding: 15px; margin-top: 15px; }
+        
+        .result-info { 
+            background-color: #262627; 
+            border: 1px solid #333; 
+            border-radius: 12px; 
+            padding: 15px; 
+            margin-top: 15px; 
+            font-size: 14px; 
+            color: #eee; 
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .guide-section { background: #1a1b2e; border: 1px solid #4a548d; padding: 25px; border-radius: 20px; margin-top: 40px; }
+        .guide-title { font-size: 18px; font-weight: 700; color: #a5b4fc; margin-bottom: 15px; }
+        .check-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; margin-bottom: 10px; font-size: 14px; border-left: 4px solid #4a548d; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2><span>ZETA</span> 캐릭터 도용 대응 및 유사성 검수</h2>
+        <div class="author">@Potato_Dochi</div>
+    </div>
+
+    <div class="main-container">
+        <div class="char-column">
+            <div class="section">
+                <div class="section-title">CHARACTER A (본인 원본)</div>
+                <label>제목</label><input type="text" id="titleA" placeholder="제목을 입력해주세요.">
+                <label>설명</label><textarea id="descA" style="height: 60px;" placeholder="상황, 관계, 세계관 등을 설명해주세요."></textarea>
+                <label>이름</label><input type="text" id="nameA" placeholder="짧은 이름이 부르기 편해요. 예) 수현">
+                <label>캐릭터 설명</label><textarea id="detailA" style="height: 120px;" placeholder="캐릭터 특징, 행동, 감정 표현에 대해서 써주시면 개성 있는 캐릭터를 만들 수 있어요. &#10;예) 수현은 말이 험하고 온갖 비속어를 위황찬란하게 사용한다."></textarea>
+
+                <div class="situation-group">
+                    <label>첫 상황 구성</label>
+                    <div id="chatBoxA_1" class="chat-box"></div>
+                    <div class="chat-controls">
+                        <div class="role-tabs"><button class="role-tab" onclick="setRole('A', 1, 'narrator', this)">내레이터</button><button class="role-tab active" onclick="setRole('A', 1, 'player', this)">플레이어</button><button class="role-tab" onclick="setRole('A', 1, 'char', this)">캐릭터</button></div>
+                        <div class="send-area"><input type="text" id="inputA_1" placeholder="내용 입력..." onkeypress="if(event.keyCode==13) addMsg('A', 1)"><button class="btn-send" onclick="addMsg('A', 1)">전송</button></div>
+                    </div>
+                    
+                    <label>상황 예시 1</label>
+                    <div id="chatBoxA_2" class="chat-box"></div>
+                    <div class="chat-controls">
+                        <div class="role-tabs"><button class="role-tab" onclick="setRole('A', 2, 'narrator', this)">내레이터</button><button class="role-tab active" onclick="setRole('A', 2, 'player', this)">플레이어</button><button class="role-tab" onclick="setRole('A', 2, 'char', this)">캐릭터</button></div>
+                        <div class="send-area"><input type="text" id="inputA_2" placeholder="내용 입력..." onkeypress="if(event.keyCode==13) addMsg('A', 2)"><button class="btn-send" onclick="addMsg('A', 2)">전송</button></div>
+                    </div>
+
+                    <label>상황 예시 2</label>
+                    <div id="chatBoxA_3" class="chat-box"></div>
+                    <div class="chat-controls">
+                        <div class="role-tabs"><button class="role-tab" onclick="setRole('A', 3, 'narrator', this)">내레이터</button><button class="role-tab active" onclick="setRole('A', 3, 'player', this)">플레이어</button><button class="role-tab" onclick="setRole('A', 3, 'char', this)">캐릭터</button></div>
+                        <div class="send-area"><input type="text" id="inputA_3" placeholder="내용 입력..." onkeypress="if(event.keyCode==13) addMsg('A', 3)"><button class="btn-send" onclick="addMsg('A', 3)">전송</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="char-column">
+            <div class="section">
+                <div class="section-title">CHARACTER B (도용 의심)</div>
+                <label>제목</label><input type="text" id="titleB" placeholder="제목을 입력해주세요.">
+                <label>설명</label><textarea id="descB" style="height: 60px;" placeholder="상황, 관계, 세계관 등을 설명해주세요."></textarea>
+                <label>이름</label><input type="text" id="nameB" placeholder="짧은 이름이 부르기 편해요. 예) 수현">
+                <label>캐릭터 설명</label><textarea id="detailB" style="height: 120px;" placeholder="캐릭터 특징, 행동, 감정 표현에 대해서 써주시면 개성 있는 캐릭터를 만들 수 있어요. &#10;예) 수현은 말이 험하고 온갖 비속어를 위황찬란하게 사용한다."></textarea>
+
+                <div class="situation-group">
+                    <label>첫 상황 구성</label>
+                    <div id="chatBoxB_1" class="chat-box"></div>
+                    <div class="chat-controls">
+                        <div class="role-tabs"><button class="role-tab" onclick="setRole('B', 1, 'narrator', this)">내레이터</button><button class="role-tab active" onclick="setRole('B', 1, 'player', this)">플레이어</button><button class="role-tab" onclick="setRole('B', 1, 'char', this)">캐릭터</button></div>
+                        <div class="send-area"><input type="text" id="inputB_1" placeholder="내용 입력..." onkeypress="if(event.keyCode==13) addMsg('B', 1)"><button class="btn-send" onclick="addMsg('B', 1)">전송</button></div>
+                    </div>
+
+                    <label>상황 예시 1</label>
+                    <div id="chatBoxB_2" class="chat-box"></div>
+                    <div class="chat-controls">
+                        <div class="role-tabs"><button class="role-tab" onclick="setRole('B', 2, 'narrator', this)">내레이터</button><button class="role-tab active" onclick="setRole('B', 2, 'player', this)">플레이어</button><button class="role-tab" onclick="setRole('B', 2, 'char', this)">캐릭터</button></div>
+                        <div class="send-area"><input type="text" id="inputB_2" placeholder="내용 입력..." onkeypress="if(event.keyCode==13) addMsg('B', 2)"><button class="btn-send" onclick="addMsg('B', 2)">전송</button></div>
+                    </div>
+
+                    <label>상황 예시 2</label>
+                    <div id="chatBoxB_3" class="chat-box"></div>
+                    <div class="chat-controls">
+                        <div class="role-tabs"><button class="role-tab" onclick="setRole('B', 3, 'narrator', this)">내레이터</button><button class="role-tab active" onclick="setRole('B', 3, 'player', this)">플레이어</button><button class="role-tab" onclick="setRole('B', 3, 'char', this)">캐릭터</button></div>
+                        <div class="send-area"><input type="text" id="inputB_3" placeholder="내용 입력..." onkeypress="if(event.keyCode==13) addMsg('B', 3)"><button class="btn-send" onclick="addMsg('B', 3)">전송</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn-main" onclick="generateCompare()">분석 및 소명 데이터 생성</button>
+
+    <div id="resultArea" class="result-box">
+        <h3 style="margin-top:0; font-weight:800; color:#fff; text-align: center;">AI 정밀 분석용 프롬프트</h3>
+        <textarea id="finalPrompt" readonly></textarea>
+        <button class="btn-main" onclick="copyPrompt()" style="background: #fff; color: #151516; border: 1px solid #ddd; margin-bottom: 10px;">명령어 복사하기</button>
+        <div class="result-info">
+            복사한 명령어를 고성능 AI(ChatGPT, Gemini, Claude, HyperCLOVA X 등)에게 입력하여 가이드라인 위반 여부를 정밀 판별해주세요.
+        </div>
+    </div>
+
+    <div class="guide-section">
+        <div class="guide-title">제타 캐릭터 도용 신고 가이드라인</div>
+        <div class="guide-content">
+            <div class="check-item"><strong>온라인 공개 증거:</strong> SNS(X, 틱톡, 핀터레스트), 블로그 등의 업로드 날짜와 URL, 워터마크가 포함된 기록</div>
+            <div class="check-item"><strong>창작 과정 증거:</strong> 스케치, 러프 드로잉, PSD/AI/Procreate 원본 작업 파일 등</div>
+            <div class="check-item"><strong>서사/설정 유사성:</strong> 본 시스템의 AI 분석 결과를 바탕으로 한 논리적 소명 자료</div>
+        </div>
+    </div>
+
+<script>
+    let chatData = { A: { 1: [], 2: [], 3: [] }, B: { 1: [], 2: [], 3: [] } };
+    let currentRoles = { A: { 1: 'player', 2: 'player', 3: 'player' }, B: { 1: 'player', 2: 'player', 3: 'player' } };
+
+    function setRole(side, sec, role, btn) {
+        currentRoles[side][sec] = role;
+        btn.parentElement.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function addMsg(side, sec) {
+        const input = document.getElementById(`input${side}_${sec}`);
+        if(!input.value.trim()) return;
+        chatData[side][sec].push({ id: Date.now(), role: currentRoles[side][sec], text: input.value });
+        input.value = ''; renderChat(side, sec);
+    }
+
+    function deleteMsg(side, sec, id) {
+        chatData[side][sec] = chatData[side][sec].filter(m => m.id !== id);
+        renderChat(side, sec);
+    }
+
+    function renderChat(side, sec) {
+        const box = document.getElementById(`chatBox${side}_${sec}`);
+        const roleNames = { player: '플레이어', char: '캐릭터', narrator: '' };
+        box.innerHTML = chatData[side][sec].map(m => `
+            <div class="msg-row side-${m.role}">
+                ${m.role !== 'narrator' ? `<div class="role-label">${roleNames[m.role]}</div>` : ''}
+                <div class="msg-content msg-${m.role}">
+                    ${m.role === 'narrator' ? '*' + m.text + '*' : m.text}
+                    <button class="delete-btn" onclick="deleteMsg('${side}', ${sec}, ${m.id})">삭제</button>
+                </div>
+            </div>
+        `).join('');
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function generateCompare() {
+        const buildSection = (side) => {
+            const getChat = (sec) => chatData[side][sec].map(m => `[${m.role}]: ${m.text}`).join('\n') || "(내용 없음)";
+            return `[캐릭터 ${side === 'A' ? '원작' : '도용의심'}]\n이름: ${document.getElementById('name'+side).value}\n제목: ${document.getElementById('title'+side).value}\n상세설정: ${document.getElementById('detail'+side).value}\n- 첫상황:\n${getChat(1)}\n- 예시1:\n${getChat(2)}\n- 예시2:\n${getChat(3)}`;
+        };
+        const template = `[제타 창작물 도용 판정 요청]\n\n${buildSection('A')}\n---\n${buildSection('B')}\n\n[분석] 두 캐릭터의 유사성을 대조하여 도용 여부를 판별하십시오.`;
+        document.getElementById('finalPrompt').value = template;
+        document.getElementById('resultArea').style.display = 'block';
+        window.scrollTo({ top: document.getElementById('resultArea').offsetTop, behavior: 'smooth' });
+    }
+
+    function copyPrompt() {
+        document.getElementById('finalPrompt').select();
+        document.execCommand('copy');
+        alert("명령어가 복사되었습니다.");
+    }
+</script>
+</body>
+</html>
