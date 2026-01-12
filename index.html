@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZETA 캐릭터 도용 대응 시스템</title>
+    <title>ZETA 캐릭터 도용 대응 및 유사성 검수 시스템</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <style>
         :root {
@@ -66,7 +66,7 @@
         .btn-main { width: 100%; background: var(--point-color); color: white; padding: 18px; border: none; border-radius: 15px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px; }
         
         .result-box { margin-top: 30px; padding: 25px; background: var(--bg-card); border-radius: 20px; border: 1px solid var(--point-color); display: none; }
-        #finalPrompt { width: 100%; height: 300px; background: var(--bg-main); color: #ccc; border: 1px solid #333; border-radius: 12px; padding: 15px; margin-top: 15px; }
+        #finalPrompt { width: 100%; height: 400px; background: var(--bg-main); color: #ccc; border: 1px solid #333; border-radius: 12px; padding: 15px; margin-top: 15px; font-size: 13px; line-height: 1.6; }
         
         .result-info { 
             background-color: #262627; 
@@ -167,7 +167,7 @@
         <textarea id="finalPrompt" readonly></textarea>
         <button class="btn-main" onclick="copyPrompt()" style="background: #fff; color: #151516; border: 1px solid #ddd; margin-bottom: 10px;">명령어 복사하기</button>
         <div class="result-info">
-            복사한 명령어를 고성능 AI(ChatGPT, Gemini, Claude, HyperCLOVA X 등)에게 입력하여 가이드라인 위반 여부를 정밀 판별해주세요.
+            복사한 명령어를 고성능 AI(ChatGPT, Gemini, Claude, HyperCLOVA X 등)에게 입력하여 도용 판정 결과와 논리적 소명서 초안을 얻으세요.
         </div>
     </div>
 
@@ -222,8 +222,27 @@
             const getChat = (sec) => chatData[side][sec].map(m => `[${m.role}]: ${m.text}`).join('\n') || "(내용 없음)";
             return `[캐릭터 ${side === 'A' ? '원작' : '도용의심'}]\n이름: ${document.getElementById('name'+side).value}\n제목: ${document.getElementById('title'+side).value}\n상세설정: ${document.getElementById('detail'+side).value}\n- 첫상황:\n${getChat(1)}\n- 예시1:\n${getChat(2)}\n- 예시2:\n${getChat(3)}`;
         };
-        const template = `[제타 창작물 도용 판정 요청]\n\n${buildSection('A')}\n---\n${buildSection('B')}\n\n[분석] 두 캐릭터의 유사성을 대조하여 도용 여부를 판별하십시오.`;
-        document.getElementById('finalPrompt').value = template;
+
+        const template = `
+[제타 창작물 도용 판정 및 소명 자료 생성 요청]
+
+아래 제공된 두 캐릭터(원작 A와 도용 의심 B)의 정보를 정밀 대조하여 분석 보고서를 작성하십시오.
+
+${buildSection('A')}
+---
+${buildSection('B')}
+
+[분석 및 출력 지침]
+1. 유사성 분석: 두 캐릭터의 성격, 문체, 세계관, 상황 구성의 일치율을 분석하십시오.
+2. 판정: 도용 의심 정황이 있는지 객관적으로 판결하십시오.
+3. 소명 자료 작성: 도용이 의심될 경우, 창작자가 제타(ZETA) 운영진에게 제출할 수 있도록 다음 내용을 포함한 '논리적 소명서'를 작성하십시오.
+   - 캐릭터의 독창적 요소 설명
+   - B 캐릭터가 A 캐릭터의 핵심 설정을 복제한 구체적인 증거 항목들
+   - 도용으로 인해 발생하는 창작권 침해 사실 명시
+
+모든 내용은 정중하면서도 논리적인 어조로 작성해 주십시오.`;
+
+        document.getElementById('finalPrompt').value = template.trim();
         document.getElementById('resultArea').style.display = 'block';
         window.scrollTo({ top: document.getElementById('resultArea').offsetTop, behavior: 'smooth' });
     }
